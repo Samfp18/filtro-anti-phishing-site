@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filtro Anti-Phishing</title>
+<meta name="description" content="Extensão para o Chrome que marca emails suspeitos de phishing e mostra os motivos. Nada é movido, apagado ou marcado como lido.">
+<link rel="icon" href="icon128.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="icon128.png" alt="">
+    <span class="name">Filtro Anti-Phishing</span>
+    <nav><a href="privacidade.html">Política de privacidade</a></nav>
+  </header>
+
+  <h1>Marca os emails suspeitos de phishing e mostra por quê</h1>
+  <p class="lead">Uma extensão para o Chrome que acompanha a sua caixa de entrada do Gmail e coloca uma marcação nos emails
+    que parecem golpe. Ela não move, não apaga e não marca nada como lido.</p>
+
+  <div class="points">
+    <div><b>Marca, não apaga</b><span>No Gmail, o email suspeito recebe o marcador "Suspeito-Phishing" e uma estrela. Você decide o que fazer.</span></div>
+    <div><b>Mostra os motivos</b><span>Ao abrir o email, uma faixa discreta mostra a nota e cada sinal encontrado.</span></div>
+    <div><b>Tudo no seu navegador</b><span>A análise roda no próprio Chrome. Nenhum email é enviado para servidores da extensão.</span></div>
+  </div>
+
+  <img class="shot" src="captura-faixa.png" alt="Faixa da extensão no topo de um email suspeito, com a nota de suspeita e o botão Ver motivos">
+  <p class="caption">A faixa aparece no topo do email suspeito quando você o abre.</p>
+
+  <h2>O que ela verifica</h2>
+  <ul>
+    <li><b>Autenticação do remetente:</b> se o email passou nas checagens SPF, DKIM e DMARC.</li>
+    <li><b>Remetente que imita uma marca:</b> nome de banco ou loja enviado de outro domínio, domínios parecidos e Reply-To desviado.</li>
+    <li><b>Links enganosos:</b> texto que mostra um endereço e leva para outro, link direto para IP, encurtadores, domínios disfarçados e páginas montadas em sites gratuitos ou formulários.</li>
+    <li><b>Linguagem de pressão e iscas:</b> "sua conta será bloqueada", pedido de senha, "fulano compartilhou um documento", troca de conta bancária e QR codes para escanear.</li>
+    <li><b>Contas invadidas:</b> avisa quando um remetente verdadeiro manda um conteúdo de golpe, sinal de que a conta dele pode ter sido invadida.</li>
+    <li><b>Anexos perigosos:</b> executáveis, páginas HTML, documentos com macro, compactados com senha e extensão dupla.</li>
+  </ul>
+
+  <h2>Como usar</h2>
+  <ol>
+    <li>Instale a extensão pela Chrome Web Store.</li>
+    <li>Na página de configurações que abre em seguida, clique em <b>Conectar Gmail</b>, permita o acesso e entre com a sua conta Google.</li>
+    <li>Pronto. A extensão verifica os emails novos a cada 2 minutos enquanto o Chrome estiver aberto.</li>
+  </ol>
+
+  <h2>Privacidade</h2>
+  <p>Os emails são lidos pelas APIs oficiais do provedor e analisados no seu navegador. Os resultados ficam guardados
+    só no seu Chrome e podem ser apagados a qualquer momento nas configurações da extensão. Os detalhes estão na
+    <a href="privacidade.html">política de privacidade</a>.</p>
+
+  <footer>
+    Filtro Anti-Phishing · Contato: <a href="mailto:sfp27510@gmail.com">sfp27510@gmail.com</a>
+  </footer>
+</div>
+</body>
+</html>
