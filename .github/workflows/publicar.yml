@@ -12,18 +12,10 @@ permissions:
 concurrency:
   group: pages
 jobs:
-  publicar:
+  montar:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-      actions: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Montar o site
         run: |
           mkdir -p _site/base-phishing
@@ -32,14 +24,30 @@ jobs:
       # Se a fonte falhar, para aqui e a versão anterior continua no ar.
       - name: Gerar a base
         run: python3 base-phishing/gerar_base.py _site/base-phishing
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
-        uses: actions/deploy-pages@v4
-      # O GitHub desliga agendamentos após 60 dias sem atividade: isto renova o prazo.
-      - name: Manter o agendamento ligado
-        if: github.event_name == 'schedule'
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publicar.yml/enable"
+        uses: actions/deploy-pages@v5
+
+  # O GitHub desliga agendamentos após 60 dias sem atividade: isto renova o prazo.
+  manter_agendamento:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publicar.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}
