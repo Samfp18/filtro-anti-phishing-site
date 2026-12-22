@@ -1,0 +1,45 @@
+# Publica o site e, uma vez por dia, refaz a base de phishing consultada pela extensão.
+# Precisa de: Settings → Pages → Source = "GitHub Actions".
+name: Publicar site e base de phishing
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o site
+        run: |
+          mkdir -p _site/base-phishing
+          cp *.html *.css *.png _site/
+          cp base-phishing/LICENCA.txt _site/base-phishing/
+      # Se a fonte falhar, para aqui e a versão anterior continua no ar.
+      - name: Gerar a base
+        run: python3 base-phishing/gerar_base.py _site/base-phishing
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v4
+      # O GitHub desliga agendamentos após 60 dias sem atividade: isto renova o prazo.
+      - name: Manter o agendamento ligado
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publicar.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
