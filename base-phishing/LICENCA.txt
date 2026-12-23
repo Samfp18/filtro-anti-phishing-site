@@ -24,3 +24,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------
+conhecidos.bin e conhecidos.json usam a Majestic Million (https://majestic.com/reports/majestic-million),
+de Majestic, licença Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Os dados foram filtrados, reduzidos aos 500 mil primeiros domínios e convertidos em impressões de 48 bits.

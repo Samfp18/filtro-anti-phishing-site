@@ -5,6 +5,8 @@ Saída (pasta indicada):
   base.bin    impressões de 6 bytes (FNV-1a de 64 bits dobrado para 48), em ordem crescente
   base.json   data, total e sha256 do arquivo, para a extensão saber se há novidade
 
+  conhecidos.bin / conhecidos.json   o mesmo, com os sites conhecidos (Majestic Million, CC BY 3.0)
+
 Saem da lista: domínios oficiais e serviços conhecidos (exclusoes.txt) e os sites mais
 visitados do mundo (lista Tranco), que aparecem ali por abuso de terceiros.
 
@@ -14,6 +16,7 @@ Não precisa instalar nada além do Python.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -28,6 +31,8 @@ REPO = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/ma
 PASTA = "phishing-domains-ACTIVE/"
 MANIFESTO = "phishing-domains-ACTIVE.manifest.txt"
 TRANCO = "https://tranco-list.eu/top-1m.csv.zip"
+MAJESTIC = "https://downloads.majestic.com/majestic_million.csv"
+CONHECIDOS = 500_000     # quantos sites conhecidos entram na segunda lista
 TOP = 1_000_000         # sites populares retirados da lista
 MINIMO = 100_000        # menos que isso indica fonte quebrada: não publica
 MAXIMO = 1_000_000      # limite aceito pela extensão (6 MB)
@@ -46,6 +51,21 @@ def baixar(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "gerador-base-phishing"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
+
+
+def gravar(saida: Path, nome: str, hosts: set[str], fonte: str, licenca: str) -> int:
+    ids = sorted({impressao(h) for h in hosts})
+    if not MINIMO <= len(ids) <= MAXIMO:
+        sys.exit(f"ERRO: {nome} com {len(ids)} domínios, fora do esperado. Nada foi publicado.")
+    dados = b"".join(i.to_bytes(6, "big") for i in ids)
+    saida.mkdir(parents=True, exist_ok=True)
+    (saida / f"{nome}.bin").write_bytes(dados)
+    (saida / f"{nome}.json").write_text(json.dumps({
+        "formato": 1, "gerado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "total": len(ids),
+        "sha256": hashlib.sha256(dados).hexdigest(), "arquivo": f"{nome}.bin", "fonte": fonte, "licenca": licenca,
+    }, indent=1), "utf-8")
+    print(f"{nome}: {len(ids)} domínios, {len(dados) / 1e6:.2f} MB")
+    return len(ids)
 
 
 def limpar(linhas, excluidos: set[str], populares: set[str]) -> set[str]:
@@ -81,25 +101,22 @@ def main() -> None:
     if not partes:
         sys.exit("ERRO: o manifesto da Phishing.Database não lista nenhum arquivo.")
     linhas = [l for p in partes for l in ler(p, REPO + PASTA + p).decode("utf-8", "replace").splitlines()]
-    csv = zipfile.ZipFile(io.BytesIO(ler("top-1m.csv.zip", TRANCO))).read("top-1m.csv").decode("utf-8")
-    top = {l.split(",", 1)[1].strip() for l in csv.splitlines()[:TOP] if "," in l}
+    tranco = zipfile.ZipFile(io.BytesIO(ler("top-1m.csv.zip", TRANCO))).read("top-1m.csv").decode("utf-8")
+    top = {l.split(",", 1)[1].strip() for l in tranco.splitlines()[:TOP] if "," in l}
     if len(top) < TOP // 2:
         sys.exit("ERRO: a lista de sites populares veio incompleta.")
 
     hosts = limpar(linhas, excluidos, top | exatos)
-    ids = sorted({impressao(h) for h in hosts})
-    if not MINIMO <= len(ids) <= MAXIMO:
-        sys.exit(f"ERRO: {len(ids)} domínios, fora do esperado. Nada foi gerado.")
-    dados = b"".join(i.to_bytes(6, "big") for i in ids)
+    gravar(a.saida, "base", hosts, "Phishing.Database", "MIT")
 
-    a.saida.mkdir(parents=True, exist_ok=True)
-    (a.saida / "base.bin").write_bytes(dados)
-    (a.saida / "base.json").write_text(json.dumps({
-        "formato": 1, "gerado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "total": len(ids),
-        "sha256": hashlib.sha256(dados).hexdigest(), "arquivo": "base.bin",
-        "fonte": "Phishing.Database", "licenca": "MIT",
-    }, indent=1), "utf-8")
-    print(f"{len(linhas)} linhas na fonte, {len(ids)} domínios na base, {len(dados) / 1e6:.2f} MB")
+    # Sites conhecidos: sem os que estão na lista de golpes, nem hospedagem gratuita, encurtadores e afins,
+    # onde qualquer pessoa publica. As marcas oficiais o detector já conhece.
+    golpes = {h.strip().lower().removeprefix("www.") for h in linhas}
+    linhas_m = csv.reader(io.StringIO(ler("majestic_million.csv", MAJESTIC).decode("utf-8", "replace")))
+    next(linhas_m)
+    bons = [r[2].lower() for _, r in zip(range(CONHECIDOS), linhas_m) if len(r) > 2]
+    gravar(a.saida, "conhecidos", limpar((h for h in bons if h not in golpes), excluidos, exatos),
+           "Majestic Million (majestic.com)", "CC BY 3.0")
 
 
 if __name__ == "__main__":
